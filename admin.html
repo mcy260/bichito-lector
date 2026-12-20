@@ -78,11 +78,12 @@
       <p>Los cambios se guardan directo en el repositorio y el sitio se republica solo. Necesitás un <strong>token de GitHub</strong> (se crea una sola vez y queda guardado en este navegador):</p>
       <ol>
         <li>Entrá a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--ventana)">github.com/settings/personal-access-tokens/new</a></li>
-        <li>Nombre: <code>admin bichito</code> · Expiración: la más larga</li>
+        <li>Nombre: <code>admin bichito</code> · Expiración: <strong>90 días</strong></li>
         <li>En <strong>Repository access</strong> elegí <em>Only select repositories</em> → <code>bichito-lector</code></li>
         <li>En <strong>Permissions → Contents</strong> elegí <em>Read and write</em></li>
         <li>Generá el token y pegalo acá:</li>
       </ol>
+      <p>🔒 Conviene un token <strong>con vencimiento</strong>: si algún día alguien lo copia, deja de servir solo. Cuando venza, este panel te vuelve a pedir uno y lo creás con los mismos pasos.</p>
       <label for="token">Token</label>
       <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
       <div class="acciones"><button class="btn" id="entrar">Entrar</button></div>
@@ -115,6 +116,14 @@
     let jsonSha = null;
 
     const $ = (id) => document.getElementById(id);
+    // todo lo que se pinta con innerHTML pasa por esc()
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    // portada: solo una ruta del sitio, http(s) o la foto recién achicada en este navegador
+    function urlImagenSegura(u) {
+      if (!u) return "";
+      if (/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(u)) return u;
+      try { return ["http:", "https:"].includes(new URL(u, location.href).protocol) ? u : ""; } catch (e) { return ""; }
+    }
     const estado = (msg, clase) => { const e = $("estado"); e.textContent = msg; e.className = clase || ""; };
 
     const b64aTexto = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
@@ -164,10 +173,11 @@
       libros.forEach((libro, i) => {
         const panel = document.createElement("div");
         panel.className = "panel libro";
+        const portada = urlImagenSegura(libro._nuevaPortada || libro.portada);
         panel.innerHTML = `
           <div class="cover">
-            ${libro._nuevaPortada || libro.portada
-              ? `<img src="${libro._nuevaPortada || libro.portada}" alt="">`
+            ${portada
+              ? `<img src="${esc(portada)}" alt="">`
               : `<div class="ph">sin portada</div>`}
             <input type="file" accept="image/*" data-foto="${i}" id="foto${i}">
             <button class="btn btn-ghost btn-mini" onclick="document.getElementById('foto${i}').click()">Cambiar portada</button>
@@ -189,7 +199,7 @@
             </div>
             <label>Idiomas y extras</label>
             <div class="chips">
-              ${["ES", "EN", "PT"].map((l) => `<label><input type="checkbox" data-idioma="${l}" data-i="${i}" ${(libro.idiomas || []).includes(l) ? "checked" : ""}>${l}</label>`).join("")}
+              ${["ES", "EN", "PT"].map((l) => `<label><input type="checkbox" data-idioma="${esc(l)}" data-i="${i}" ${(libro.idiomas || []).includes(l) ? "checked" : ""}>${esc(l)}</label>`).join("")}
               <label><input type="checkbox" data-audio data-i="${i}" ${libro.audiolibro ? "checked" : ""}>Audiolibro</label>
             </div>
             <div class="acciones">

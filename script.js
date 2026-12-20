@@ -287,7 +287,10 @@ async function renderCatalogo() {
       if (libro.audiolibro) badges.appendChild(badge("Audiolibro", "badge-audio"));
       body.append(h3, p, badges);
 
-      if (libro.link) {
+      // el link solo se acepta si es una página del sitio o http(s): nunca javascript: ni data:
+      let linkSeguro = false;
+      try { linkSeguro = !!libro.link && ["http:", "https:"].includes(new URL(libro.link, location.href).protocol); } catch (e) { linkSeguro = false; }
+      if (linkSeguro) {
         const a = document.createElement("a");
         a.className = "card-link";
         a.href = libro.link;
