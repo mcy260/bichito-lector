@@ -1,0 +1,5 @@
+# Claves y certificados: nunca al repo (el ejemplo sin valores si puede ir)
+.env*
+!.env.example
+*.pem
+*.key
